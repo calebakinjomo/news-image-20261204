@@ -243,12 +243,21 @@ function encodePNG(): Buffer {
 function drawGlobe(cx: number, cy: number, r: number): void {
   disc(cx, cy, r, SEA);
   ring(cx, cy, r, 3, INK);
-  // meridians + equator, clipped by the disc via simple arcs
+  // Meridians: ellipses (semi-minor |a|*r/3, semi-major r) so the
+  // globe reads as a sphere, not a striped ball. Every point of each
+  // ellipse lies inside the disc, so no clipping is needed.
   for (let a = -2; a <= 2; a++) {
-    const w = Math.floor(r * 0.55);
-    const hh = Math.floor(r * Math.sqrt(Math.max(0, 1 - (a * a) / 9)));
-    if (hh > 0) rect(cx + Math.floor((a * r) / 3) - 2, cy - hh, 4, hh * 2, PAPER);
-    void w;
+    const rx = (Math.abs(a) * r) / 3;
+    if (rx < 2) {
+      rect(cx - 2, cy - r, 4, r * 2, PAPER);
+      continue;
+    }
+    for (let t = 0; t < 360; t += 2) {
+      const rad = (t * Math.PI) / 180;
+      const x = Math.round(cx + rx * Math.cos(rad));
+      const y = Math.round(cy + r * Math.sin(rad));
+      rect(x - 1, y - 1, 3, 3, PAPER);
+    }
   }
   rect(cx - r, cy - 2, r * 2, 4, PAPER);
   disc(cx - Math.floor(r * 0.4), cy - Math.floor(r * 0.35), Math.floor(r * 0.28), [90, 160, 90]);
